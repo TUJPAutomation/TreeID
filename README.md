@@ -24,6 +24,7 @@ NFC tag (link) ──> Netlify site (this repo, folder site/)
 | `site/` | The pages Netlify publishes: `index.html` (home and tag programming), `tree.html` (one tree), `config.js` (settings), `assets/` |
 | `apps-script/` | Backend code that runs inside the Google Sheet |
 | `netlify.toml` | Netlify settings: publish `site/`, and send `/tree/*` to `tree.html` |
+| `site/vercel.json` | The same settings for Vercel, where this site is moving to. Every push to `main` is published there |
 | `tests/` | Automated tests for the backend and the pages |
 
 ---
