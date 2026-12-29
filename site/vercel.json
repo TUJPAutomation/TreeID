@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/tree/(.*)", "destination": "/tree.html" }],
+  "rewrites": [
+    { "source": "/tree", "destination": "/tree.html" },
+    { "source": "/tree/(.*)", "destination": "/tree.html" }
+  ],
   "headers": [{ "source": "/(.*)", "headers": [
     { "key": "X-Robots-Tag", "value": "noindex" },
     { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
