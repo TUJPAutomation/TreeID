@@ -40,7 +40,7 @@ async function load(notice) {
 function publicView(d) {
   if (!d.registered) return `<div class="card"><h2>Not linked yet</h2><p>This tag has not been linked to a tree yet.</p></div>`;
   const rows = Object.keys(d.tree).map(k => `<dt>${esc(CONFIG.LABELS[k] || k)}</dt><dd>${esc(d.tree[k])}</dd>`).join('');
-  return `<div class="card"><p>${esc(d.in_storage ? CONFIG.STORAGE_TEXT : CONFIG.PUBLIC_TEXT)}</p><dl>${rows}</dl></div>
+  return `<div class="card"><p>${esc(d.in_storage ? CONFIG.STORAGE_TEXT : d.ended ? CONFIG.ENDED_TEXT : CONFIG.PUBLIC_TEXT)}</p><dl>${rows}</dl></div>
   <div class="card"><h2>Something wrong with this tree?</h2>
     <form id="report">
       <label for="r_msg">What did you notice?</label><textarea id="r_msg" name="message" required maxlength="1000"></textarea>
@@ -58,6 +58,9 @@ function field(f, value) {
     input = `<select id="${id}" name="${esc(f.key)}"><option value=""></option>` +
       f.options.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('') +
       (v && f.options.indexOf(v) === -1 ? `<option selected>${esc(v)}</option>` : '') + `</select>`;
+  } else if (f.type === 'suggest') {
+    input = `<input id="${id}" name="${esc(f.key)}" value="${esc(v)}" list="dl_${esc(f.key)}" autocomplete="off" placeholder="Type to search">
+      <datalist id="dl_${esc(f.key)}">${f.options.map(o => `<option value="${esc(o)}"></option>`).join('')}</datalist>`;
   } else if (f.type === 'textarea') {
     input = `<textarea id="${id}" name="${esc(f.key)}">${esc(v)}</textarea>`;
   } else if (f.type === 'date') {
@@ -69,11 +72,11 @@ function field(f, value) {
   } else {
     input = `<input id="${id}" name="${esc(f.key)}" value="${esc(v)}">`;
   }
-  return `<label for="${id}">${esc(f.header)}</label>${input}`;
+  return `<label for="${id}">${esc(f.key === 'stock_id' ? 'old stock number (TUJP-…, optional)' : f.header)}</label>${input}`;
 }
 
 function treeForm(d, register) {
-  const fields = d.schema.filter(f => !f.locked && !(register && f.key === 'status'));
+  const fields = d.schema.filter(f => !f.locked && !(register && f.key === 'status') && !(!register && d.in_storage && STORAGE_HIDES_EDIT.indexOf(f.key) !== -1));
   const hasGps = fields.some(f => f.key === 'latitude' || f.key === 'gps');
   return `<form id="${register ? 'register' : 'edit'}">
     ${hasGps ? `<button type="button" class="secondary full" id="gpsBtn">Use my location</button>` : ''}
@@ -83,8 +86,9 @@ function treeForm(d, register) {
   </form>`;
 }
 
-// Fields that only make sense once the tree stands at its location.
-const PLACE_ONLY = ['install_date', 'sun_exposure', 'wind_exposure', 'irrigation_type', 'gps', 'latitude', 'longitude', 'end_date', 'end_reason', 'replaced_by'];
+// Fields that only make sense once the tree stands at its location. Place and reservation in storage live in the stock app.
+const PLACE_ONLY = ['project', 'location', 'install_date', 'sun_exposure', 'wind_exposure', 'irrigation_type', 'gps', 'latitude', 'longitude', 'end_date', 'end_reason', 'replaced_by'];
+const STORAGE_HIDES_EDIT = PLACE_ONLY.filter(k => ['end_date', 'end_reason', 'replaced_by'].indexOf(k) === -1); // needed when a tree dies in storage
 const PLACE_FIELDS = ['project', 'location', 'gps', 'latitude', 'longitude', 'product_type', 'install_date', 'growth_medium', 'sun_exposure', 'wind_exposure', 'irrigation_type'];
 
 function shotInputs() {
@@ -113,6 +117,7 @@ function staffView(d) {
       <div class="choice" role="group" aria-label="Where is the tree now?">
         <button type="button" data-where="location" aria-pressed="true">At its location</button>
         <button type="button" data-where="storage" aria-pressed="false">In our storage</button></div>
+      <p class="muted" id="storageNote" hidden>Location becomes Cuijk. Keep the exact place and the reservation in the stock app.</p>
       ${treeForm(d, true)}</div>`;
   }
   const info = state.editing ? treeForm(d, false) :
@@ -171,9 +176,7 @@ function setWhere(where) {
     el.hidden = inStorage; el.disabled = inStorage; // disabled fields are not sent
     document.querySelector(`label[for="f_${k}"]`).hidden = inStorage;
   });
-  const loc = document.getElementById('f_location');
-  if (loc && inStorage && !loc.value) loc.value = CONFIG.STORAGE_LOCATION;
-  if (loc && !inStorage && loc.value === CONFIG.STORAGE_LOCATION) loc.value = '';
+  document.getElementById('storageNote').hidden = !inStorage;
   document.querySelector('#register button[type=submit]').textContent = inStorage ? 'Register in storage' : 'Register this tree';
 }
 function getPosition() {

@@ -21,9 +21,14 @@ const TREES = 'Trees', VISITS = 'Visits', LISTS = 'Lists', REPORTS = 'Reports';
 const LOCKED = ['tree_id', 'tag_label', 'id_check', 'qr_url'];
 // Statuses that mean "no tree linked yet". Reserved = ID claimed for a tag being programmed,
 // Tagged = ID already on a pre-programmed tag from the supplier (never handed out by claim).
+// Tags 0001-8 to 0500-9 came pre-programmed and stay Unassigned until they are on a tree. Raise this
+// number when a new batch of printed tags arrives, so claim never gives out a number that is on a tag.
+const LAST_DELIVERED_TAG = 500;
 const OPEN_STATUSES = ['', 'Unassigned', 'Reserved', 'Tagged'];
 // Tree has a tag but still stands in our own storage (Cuijk). `place` turns it into Active.
 const STORAGE_STATUS = 'In storage';
+const STORAGE_LOCATION = 'Cuijk'; // the exact place and the reservation live in the stock app, not here
+const ENDED_STATUSES = ['Dead', 'Replaced'];
 const STORAGE_PUBLIC_FIELDS = ['tag_label', 'species']; // not the project: it may be a client's reservation
 
 // ---------- Entry points ----------
@@ -65,11 +70,12 @@ function getTree_(id, user) {
   t.keys.forEach((k, i) => { rec[k] = values[i]; });
   const registered = OPEN_STATUSES.indexOf(rec.status) === -1;
   const inStorage = rec.status === STORAGE_STATUS;
+  const ended = ENDED_STATUSES.indexOf(rec.status) !== -1;
 
   if (!user) {
     const pub = {};
     if (registered) (inStorage ? STORAGE_PUBLIC_FIELDS : PUBLIC_FIELDS).forEach(k => { if (k in rec && rec[k] !== '') pub[k] = rec[k]; });
-    return { ok: true, staff: false, id: id, label: rec.tag_label || labelOf_(id), registered: registered, in_storage: inStorage, tree: pub };
+    return { ok: true, staff: false, id: id, label: rec.tag_label || labelOf_(id), registered: registered, in_storage: inStorage, ended: ended, tree: pub };
   }
   return {
     ok: true, staff: true, user: user.email, id: id, label: rec.tag_label || labelOf_(id),
@@ -85,7 +91,7 @@ function schema_(t) {
     else if (k === 'latitude' || k === 'longitude') type = 'number';
     else if (k === 'gps') type = 'gps';
     else if (k === 'notes') type = 'textarea';
-    if (lists[k]) type = 'list';
+    if (lists[k]) type = k === 'species' ? 'suggest' : 'list'; // suggest: another name can still be typed
     return { key: k, header: t.headers[i], type: type, options: lists[k] || null, locked: LOCKED.indexOf(k) !== -1 };
   }).filter(f => f.key !== '');
 }
@@ -139,6 +145,12 @@ function saveTree_(id, fields, user, mode, inStorage) {
     if (isRegister && registered) return { ok: false, error: 'already_registered' };
     if (!isRegister && !registered) return { ok: false, error: 'not_registered' };
     if (mode === 'place' && current !== STORAGE_STATUS) return { ok: false, error: 'not_in_storage' };
+
+    // In storage: no project or place here, so there is never a second version of what the stock app says.
+    if ((newStatus || fields.status || current) === STORAGE_STATUS) {
+      fields = Object.assign({}, fields, { location: STORAGE_LOCATION });
+      delete fields.project;
+    }
 
     const range = t.sheet.getRange(row, 1, 1, t.headers.length);
     const rowVals = range.getValues()[0];
@@ -195,7 +207,8 @@ function claimNext_(user) {
     const ids = t.sheet.getRange(2, idCol + 1, n, 1).getDisplayValues();
     const sts = t.sheet.getRange(2, stCol + 1, n, 1).getDisplayValues();
     for (let i = 0; i < n; i++) {
-      if (sts[i][0] === 'Unassigned' && normaliseId_(ids[i][0])) {
+      const id = normaliseId_(ids[i][0]);
+      if (sts[i][0] === 'Unassigned' && id && Number(id.slice(0, 4)) > LAST_DELIVERED_TAG) {
         t.sheet.getRange(i + 2, stCol + 1).setValue('Reserved');
         const noteCol = t.keys.indexOf('notes');
         if (noteCol !== -1 && !formulaAt_(t, i + 2, noteCol + 1)) {

@@ -62,7 +62,8 @@ const ctx = {
   Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@theurbanjungleproject.com' }) }
 };
 vm.createContext(ctx);
-vm.runInContext(code.replace(/const CLIENT_ID = '[^']*'/, "const CLIENT_ID = 'CID'"), ctx);
+const testCode = code.replace(/const CLIENT_ID = '[^']*'/, "const CLIENT_ID = 'CID'");
+vm.runInContext(testCode.replace(/LAST_DELIVERED_TAG = \d+/, 'LAST_DELIVERED_TAG = 0'), ctx); // the claim tests use 0001 to 0005
 const call = body => ctx.doPost({ postData: { contents: JSON.stringify(body) } });
 
 let fails = 0;
@@ -147,7 +148,9 @@ expect('no free IDs reported', r.error === 'no_free_ids', r);
 trees.rows[5][3] = 'Unassigned'; trees.rows[5][4] = ''; trees.rows[5][5] = '';
 const sid = ids[4];
 r = call({ action: 'register', id: sid, token: 'T4', in_storage: true, fields: { species: 'Betula nigra', location: 'Cuijk, rij 3', project: 'NOS', stock_id: 'tujp 13' } });
-expect('register in storage', r.ok && trees.rows[5][3] === 'In storage', trees.rows[5]);
+expect('register in storage: Cuijk, no project', r.ok && trees.rows[5][3] === 'In storage' && trees.rows[5][5] === 'Cuijk' && trees.rows[5][4] === '', trees.rows[5]);
+r = call({ action: 'update', id: sid, token: 'T4', fields: { location: 'rij 9', project: 'X', age: '5' } });
+expect('edit in storage keeps Cuijk, no project', r.ok && trees.rows[5][5] === 'Cuijk' && trees.rows[5][4] === '' && trees.rows[5][11] === '5', trees.rows[5]);
 expect('stock number is written in full', trees.rows[5][16] === 'TUJP-0013', trees.rows[5]);
 r = call({ action: 'get', id: sid });
 expect('public sees species but not the reserved project', r.registered && r.in_storage && r.tree.species === 'Betula nigra' && !('project' in r.tree) && !('stock_id' in r.tree), r);
@@ -168,7 +171,30 @@ const before = visits.rows.length;
 r = call({ action: 'place', id: sid, token: 'T4', fields: goodPlace, photos: { close: jpg }, notes: 'Looks good' });
 expect('place makes it Active with new location and GPS', r.ok && trees.rows[5][3] === 'Active' && trees.rows[5][5] === 'North side' && trees.rows[5][14] === '52.24, 5.17', trees.rows[5]);
 const mv = visits.rows[visits.rows.length - 1];
-expect('move is one visit with photo and old storage place', visits.rows.length === before + 1 && mv[8] === 'Moved from storage (Cuijk, rij 3) to NOS. Looks good' && mv[3].includes('_close.jpg') && mv[6] === '52.24, 5.17', mv);
+expect('move is one visit with photo and old storage place', visits.rows.length === before + 1 && mv[8] === 'Moved from storage (Cuijk) to NOS. Looks good' && mv[3].includes('_close.jpg') && mv[6] === '52.24, 5.17', mv);
 r = call({ action: 'place', id: sid, token: 'T4', fields: goodPlace, photos: { close: jpg } });
 expect('second move refused', r.error === 'not_in_storage' && visits.rows.length === before + 1, r);
+// Died in storage: no detour through Active, and the public page knows
+trees.rows[4][3] = 'In storage'; trees.rows[4][5] = 'Cuijk';
+r = call({ action: 'update', id: ids[3], token: 'T4', fields: { status: 'Dead', end_reason: 'Died' } });
+expect('In storage to Dead', r.ok && trees.rows[4][3] === 'Dead', r);
+r = call({ action: 'get', id: ids[3] });
+expect('public page of a dead tree is marked ended', r.ended === true && r.in_storage === false, r);
+// Back from a project to Cuijk, set by hand
+trees.rows[4][3] = 'Active'; trees.rows[4][5] = 'North side';
+r = call({ action: 'update', id: ids[3], token: 'T4', fields: { status: 'In storage', location: 'North side' } });
+expect('back to storage sets Cuijk', r.ok && trees.rows[4][3] === 'In storage' && trees.rows[4][5] === 'Cuijk', trees.rows[4]);
+// Species gives suggestions when the Lists tab has them
+lists.rows[0].push('species'); lists.rows[1].push('Acer campestre');
+r = call({ action: 'get', id: sid, token: 'T4' });
+expect('species is a suggestion list', r.schema.find(f => f.key === 'species').type === 'suggest', r.schema);
+// Real setting: numbers on delivered tags are never handed out
+const ctx2 = Object.assign({}, ctx); vm.createContext(ctx2); vm.runInContext(testCode, ctx2);
+const batch = ['0001', '0499', '0500', '0501', '0502'].map(p => p + luhn(p));
+sheets.Trees = makeSheet([treesHeader, ...batch.map(id => [id, '', 'OK', 'Unassigned'])]);
+r = ctx2.doPost({ postData: { contents: JSON.stringify({ action: 'claim', token: 'T4' }) } });
+expect('claim starts after the last delivered tag', r.ok && r.label.startsWith('0501-') && sheets.Trees.rows[3][3] === 'Unassigned', r);
+r = ctx2.doPost({ postData: { contents: JSON.stringify({ action: 'register', id: batch[1], token: 'T4', in_storage: true, fields: { species: 'Quercus ilex' } }) } });
+expect('any delivered tag can be used first', r.ok && sheets.Trees.rows[2][3] === 'In storage', r);
+sheets.Trees = trees;
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED');
