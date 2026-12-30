@@ -36,7 +36,8 @@ Order matters: Google first (you need its IDs), then GitHub and Netlify, then th
 ## 1. Prepare the sheet (5 min)
 
 1. Open the Google Sheet `Tree_Database_TUJP`.
-2. On the **Lists** tab, add `Reserved` under `status` (below Replaced). The tag programming uses it to hold an ID while a tag is written.
+2. On the **Lists** tab, add `Reserved` and `In storage` under `status` (below Replaced). The tag programming uses `Reserved` to hold an ID while a tag is written. `In storage` is a tree with a tag that still stands in our own storage; "Move to its location" on its page asks for project, GPS and photos and makes it `Active`.
+   The optional Trees column `stock_id` holds the tree's number in the sheet TUJP Voorraad (`TUJP-0013`). It is not the tag number.
 3. Share the `Visits_Images` folder with `theurbanjungleproject.com` as Viewer, so colleagues see photo thumbnails.
 
 ## 2. Backend in Apps Script (15 min)

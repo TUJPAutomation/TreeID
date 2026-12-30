@@ -79,6 +79,8 @@ async function api(action, body) {
 const ERRORS = {
   not_signed_in: 'Your sign-in expired. Sign in again.',
   already_registered: 'Someone already registered this tree. Reload the page.',
+  not_in_storage: 'This tree is no longer in storage. Reload the page.',
+  place_incomplete: 'Fill in the project and GPS, and add at least one photo.',
   too_many_reports: 'Too many reports for this tree right now. Try again later.',
   empty_message: 'Please describe what you noticed.',
   no_free_ids: 'There are no free IDs left in the register. Add more rows to the Trees tab.',

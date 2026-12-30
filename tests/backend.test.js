@@ -31,7 +31,7 @@ function makeSheet(rows, formulas) {
   return s;
 }
 
-const treesHeader = ['tree_id', 'tag_label', 'id_check', 'status', 'project', 'location', 'latitude', 'longitude', 'block_id', 'product_type', 'species', 'age', 'install date', 'sun exposure', 'GPS', 'notes'];
+const treesHeader = ['tree_id', 'tag_label', 'id_check', 'status', 'project', 'location', 'latitude', 'longitude', 'block_id', 'product_type', 'species', 'age', 'install date', 'sun exposure', 'GPS', 'notes', 'stock_id'];
 const trees = makeSheet([treesHeader, ...ids.map(id => [id, id.slice(0, 4) + '-' + id[4], 'OK', 'Unassigned', '', '', '', '', '', '', '', '', '', '', '', ''])], { 2: '=formula', 3: '=formula' });
 const visits = makeSheet([['visit_id', 'tree_id', 'visited_at', 'photo_close', 'photo_medium', 'photo_wide', 'gps', 'visited_by', 'notes']]);
 const lists = makeSheet([['status', 'product_type', 'sun_exposure', 'project'], ['Unassigned', 'Jungle Block', 'Full sun', 'NOS'], ['Active', 'Other', 'Shade', ''], ['Dead', '', '', ''], ['Replaced', '', '', '']]);
@@ -143,4 +143,32 @@ expect('whoami for public', r.ok && !r.staff, r);
 trees.rows.slice(1).forEach(row => { if (row[3] === 'Unassigned') row[3] = 'Active'; });
 r = call({ action: 'claim', token: 'T4' });
 expect('no free IDs reported', r.error === 'no_free_ids', r);
+// Storage flow: tag on a tree in our own storage, later moved to its location
+trees.rows[5][3] = 'Unassigned'; trees.rows[5][4] = ''; trees.rows[5][5] = '';
+const sid = ids[4];
+r = call({ action: 'register', id: sid, token: 'T4', in_storage: true, fields: { species: 'Betula nigra', location: 'Cuijk, rij 3', project: 'NOS', stock_id: 'tujp 13' } });
+expect('register in storage', r.ok && trees.rows[5][3] === 'In storage', trees.rows[5]);
+expect('stock number is written in full', trees.rows[5][16] === 'TUJP-0013', trees.rows[5]);
+r = call({ action: 'get', id: sid });
+expect('public sees species but not the reserved project', r.registered && r.in_storage && r.tree.species === 'Betula nigra' && !('project' in r.tree) && !('stock_id' in r.tree), r);
+r = call({ action: 'claim', token: 'T4' });
+expect('storage tree is never handed out as a free ID', r.error === 'no_free_ids', r);
+r = call({ action: 'register', id: sid, token: 'T4', fields: {} });
+expect('storage tree cannot be registered again', r.error === 'already_registered', r);
+r = call({ action: 'visit', id: sid, token: 'T4', notes: 'Check in storage' });
+expect('visit in storage keeps the status', r.ok && trees.rows[5][3] === 'In storage', r);
+const goodPlace = { project: 'NOS', location: 'North side', gps: '52.24, 5.17', install_date: '2027-03-01' };
+r = call({ action: 'place', id: sid, fields: goodPlace, photos: { close: jpg } });
+expect('place needs sign-in', r.error === 'not_signed_in', r);
+r = call({ action: 'place', id: sid, token: 'T4', fields: goodPlace, photos: {} });
+expect('place needs a photo', r.error === 'place_incomplete' && trees.rows[5][3] === 'In storage', r);
+r = call({ action: 'place', id: sid, token: 'T4', fields: Object.assign({}, goodPlace, { gps: ' ' }), photos: { close: jpg } });
+expect('place needs GPS', r.error === 'place_incomplete' && trees.rows[5][3] === 'In storage', r);
+const before = visits.rows.length;
+r = call({ action: 'place', id: sid, token: 'T4', fields: goodPlace, photos: { close: jpg }, notes: 'Looks good' });
+expect('place makes it Active with new location and GPS', r.ok && trees.rows[5][3] === 'Active' && trees.rows[5][5] === 'North side' && trees.rows[5][14] === '52.24, 5.17', trees.rows[5]);
+const mv = visits.rows[visits.rows.length - 1];
+expect('move is one visit with photo and old storage place', visits.rows.length === before + 1 && mv[8] === 'Moved from storage (Cuijk, rij 3) to NOS. Looks good' && mv[3].includes('_close.jpg') && mv[6] === '52.24, 5.17', mv);
+r = call({ action: 'place', id: sid, token: 'T4', fields: goodPlace, photos: { close: jpg } });
+expect('second move refused', r.error === 'not_in_storage' && visits.rows.length === before + 1, r);
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED');

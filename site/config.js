@@ -9,5 +9,7 @@ window.TREE_CONFIG = Object.assign({
   PHOTO_MAX_SIDE: 2400,
   PHOTO_QUALITY: 0.85,
   PUBLIC_TEXT: 'This tree is part of a greening project by The Urban Jungle Project. We track its health so it can grow old in the city.',
+  STORAGE_TEXT: 'This tree is in the storage of The Urban Jungle Project, waiting for its place in the city.',
+  STORAGE_LOCATION: 'Cuijk',
   LABELS: { tag_label: 'Tree ID', species: 'Species', project: 'Project', product_type: 'Planted in', install_date: 'Planted on' }
 }, window.TREE_CONFIG || {});

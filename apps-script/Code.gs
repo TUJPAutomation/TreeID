@@ -22,6 +22,9 @@ const LOCKED = ['tree_id', 'tag_label', 'id_check', 'qr_url'];
 // Statuses that mean "no tree linked yet". Reserved = ID claimed for a tag being programmed,
 // Tagged = ID already on a pre-programmed tag from the supplier (never handed out by claim).
 const OPEN_STATUSES = ['', 'Unassigned', 'Reserved', 'Tagged'];
+// Tree has a tag but still stands in our own storage (Cuijk). `place` turns it into Active.
+const STORAGE_STATUS = 'In storage';
+const STORAGE_PUBLIC_FIELDS = ['tag_label', 'species']; // not the project: it may be a client's reservation
 
 // ---------- Entry points ----------
 function doGet() {
@@ -39,8 +42,9 @@ function doPost(e) {
     if (!id) return json_({ ok: false, error: 'invalid_id' });
     switch (req.action) {
       case 'get': return json_(getTree_(id, user));
-      case 'register': return json_(withStaff_(user, () => saveTree_(id, req.fields || {}, user, true)));
-      case 'update': return json_(withStaff_(user, () => saveTree_(id, req.fields || {}, user, false)));
+      case 'register': return json_(withStaff_(user, () => saveTree_(id, req.fields || {}, user, 'register', req.in_storage === true)));
+      case 'update': return json_(withStaff_(user, () => saveTree_(id, req.fields || {}, user, 'update')));
+      case 'place': return json_(withStaff_(user, () => placeTree_(id, req, user)));
       case 'visit': return json_(withStaff_(user, () => addVisit_(id, req, user)));
       case 'report': return json_(addReport_(id, req));
       default: return json_({ ok: false, error: 'unknown_action' });
@@ -60,15 +64,16 @@ function getTree_(id, user) {
   const rec = {};
   t.keys.forEach((k, i) => { rec[k] = values[i]; });
   const registered = OPEN_STATUSES.indexOf(rec.status) === -1;
+  const inStorage = rec.status === STORAGE_STATUS;
 
   if (!user) {
     const pub = {};
-    if (registered) PUBLIC_FIELDS.forEach(k => { if (k in rec && rec[k] !== '') pub[k] = rec[k]; });
-    return { ok: true, staff: false, id: id, label: rec.tag_label || labelOf_(id), registered: registered, tree: pub };
+    if (registered) (inStorage ? STORAGE_PUBLIC_FIELDS : PUBLIC_FIELDS).forEach(k => { if (k in rec && rec[k] !== '') pub[k] = rec[k]; });
+    return { ok: true, staff: false, id: id, label: rec.tag_label || labelOf_(id), registered: registered, in_storage: inStorage, tree: pub };
   }
   return {
     ok: true, staff: true, user: user.email, id: id, label: rec.tag_label || labelOf_(id),
-    registered: registered, tree: rec, schema: schema_(t), visits: visits_(id)
+    registered: registered, in_storage: inStorage, tree: rec, schema: schema_(t), visits: visits_(id)
   };
 }
 
@@ -118,7 +123,10 @@ function photoLink_(folder, path, shot) {
 }
 
 // ---------- Write ----------
-function saveTree_(id, fields, user, isRegister) {
+// mode: 'register' (new tag), 'update' (edit details) or 'place' (from storage to its location).
+function saveTree_(id, fields, user, mode, inStorage) {
+  const isRegister = mode === 'register';
+  const newStatus = isRegister ? (inStorage ? STORAGE_STATUS : 'Active') : mode === 'place' ? 'Active' : null;
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -130,6 +138,7 @@ function saveTree_(id, fields, user, isRegister) {
     const registered = OPEN_STATUSES.indexOf(current) === -1;
     if (isRegister && registered) return { ok: false, error: 'already_registered' };
     if (!isRegister && !registered) return { ok: false, error: 'not_registered' };
+    if (mode === 'place' && current !== STORAGE_STATUS) return { ok: false, error: 'not_in_storage' };
 
     const range = t.sheet.getRange(row, 1, 1, t.headers.length);
     const rowVals = range.getValues()[0];
@@ -139,17 +148,39 @@ function saveTree_(id, fields, user, isRegister) {
       if (!(k in fields)) return;
       rowVals[i] = toCell_(k, fields[k]);
     });
-    if (isRegister && statusCol !== -1) rowVals[statusCol] = 'Active';
+    if (newStatus && statusCol !== -1) rowVals[statusCol] = newStatus;
     // Write only the editable cells so locked columns and formulas stay untouched.
     t.keys.forEach((k, i) => {
       if (!k || LOCKED.indexOf(k) !== -1 || formulas[i]) return;
-      if (!(k in fields) && !(isRegister && i === statusCol)) return;
+      if (!(k in fields) && !(newStatus && i === statusCol)) return;
       t.sheet.getRange(row, i + 1).setValue(rowVals[i]);
     });
     return { ok: true };
   } finally {
     lock.releaseLock();
   }
+}
+
+// A tree leaves storage: new location, GPS and photos in one go. The storage place it had is kept in the visit note.
+function placeTree_(id, req, user) {
+  const fields = req.fields || {};
+  const missing = ['project', 'gps'].filter(k => !String(fields[k] || '').trim());
+  if (missing.length || !Object.keys(req.photos || {}).length) return { ok: false, error: 'place_incomplete' };
+  const t = trees_();
+  const row = findRow_(t, id);
+  if (!row) return { ok: false, error: 'not_found' };
+  const locCol = t.keys.indexOf('location');
+  const from = locCol === -1 ? '' : t.sheet.getRange(row, locCol + 1).getDisplayValue();
+  const saved = saveTree_(id, fields, user, 'place');
+  if (!saved.ok) return saved;
+  const note = 'Moved from storage' + (from ? ' (' + from + ')' : '') + ' to ' + fields.project + '.';
+  try {
+    addVisit_(id, { gps: fields.gps, photos: req.photos, notes: note + (req.notes ? ' ' + req.notes : '') }, user);
+  } catch (err) {
+    console.error(err);
+    return { ok: true, photos_failed: true }; // the move itself is saved
+  }
+  return { ok: true };
 }
 
 // Reserve the first Unassigned ID so a blank tag can be programmed with it.
@@ -321,6 +352,10 @@ function toCell_(key, value) {
     return new Date(p[0], p[1] - 1, p[2]);
   }
   if ((key === 'latitude' || key === 'longitude') && v !== '' && !isNaN(Number(v))) return Number(v);
+  if (key === 'stock_id') { // number in the sheet TUJP Voorraad: 13 or tujp-13 becomes TUJP-0013
+    const m = v.match(/^(?:tujp)?[\s\-]*(\d{1,4})$/i);
+    if (m) return 'TUJP-' + m[1].padStart(4, '0');
+  }
   return v.slice(0, 2000);
 }
 

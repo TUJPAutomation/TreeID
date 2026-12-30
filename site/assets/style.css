@@ -5,6 +5,7 @@
   --alert: #9C2F1E;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--grey); color: var(--deep);
   font: 16px/1.4 "Suisse Int'l", "Helvetica Neue", Arial, sans-serif; }
 header { background: var(--deep); padding: 20px 16px 28px; border-radius: 0 0 28px 28px; }
@@ -37,6 +38,9 @@ button:disabled { opacity: .5; cursor: default; }
 .msg { padding: 12px 14px; border-radius: 14px; background: var(--yellow-soft); margin: 0 0 16px; }
 .msg.error { background: #F7DED9; color: var(--alert); }
 .hp { position: absolute; left: -9999px; }
+.choice { display: flex; gap: 8px; margin: 12px 0; }
+.choice button { flex: 1; padding: 14px 10px; background: var(--green-grey-soft); color: var(--deep); }
+.choice button[aria-pressed=true] { background: var(--deep); color: var(--yellow); }
 .pill { display: inline-block; font-family: "Space Mono", monospace; font-size: 12px; padding: 4px 10px;
   border-radius: 999px; background: var(--yellow); color: var(--deep); }
 footer { text-align: center; padding: 8px 16px 32px; }
