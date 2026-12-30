@@ -81,6 +81,7 @@ function treeForm(d, register) {
   return `<form id="${register ? 'register' : 'edit'}">
     ${hasGps ? `<button type="button" class="secondary full" id="gpsBtn">Use my location</button>` : ''}
     ${fields.map(f => field(f, d.tree[f.key])).join('')}
+    ${register ? shotInputs() : ''}
     <button class="full" type="submit">${register ? 'Register this tree' : 'Save changes'}</button>
     ${register ? '' : `<button class="secondary full" type="button" id="cancelEdit">Cancel</button>`}
   </form>`;
@@ -91,9 +92,39 @@ const PLACE_ONLY = ['project', 'location', 'install_date', 'sun_exposure', 'wind
 const STORAGE_HIDES_EDIT = PLACE_ONLY.filter(k => ['end_date', 'end_reason', 'replaced_by'].indexOf(k) === -1); // needed when a tree dies in storage
 const PLACE_FIELDS = ['project', 'location', 'gps', 'latitude', 'longitude', 'product_type', 'install_date', 'growth_medium', 'sun_exposure', 'wind_exposure', 'irrigation_type'];
 
-function shotInputs() {
-  return ['close', 'medium', 'wide'].map(s => `<div class="shot"><label for="p_${s}">Photo: ${s}</label>
-    <input id="p_${s}" type="file" accept="image/*" capture="environment" data-shot="${s}"><img id="prev_${s}" alt=""></div>`).join('');
+// The four photos of a health check, in walking order. `key` is the column in Visits (photo_wide, ...): never rename.
+// `frame` is what the small drawing marks: x, y, width, height.
+const SHOTS = [
+  { key: 'wide', name: 'Whole tree', frame: [3, 2, 42, 60], how: 'Stand straight in front of the TUJP plate, phone at chest height (1.5 m). Whole tree in view, with the plate at the bottom.' },
+  { key: 'medium', name: 'Crown', frame: [7, 3, 34, 27], how: 'Walk a quarter turn to the left side. Fill the photo with the upper two thirds of the crown.' },
+  { key: 'close', name: 'Leaves', frame: [26, 7, 14, 14], how: '5 to 10 leaves from the sunny top, close up and sharp, on a grey card with a ruler if you have one. No leaves on the tree? Skip this one.' },
+  { key: 'base', name: 'Trunk base', frame: [12, 32, 24, 19], how: 'Trunk from the soil up to 1 m, with the soil and the anchoring in view.' }
+];
+const SHOT_NAME = Object.fromEntries(SHOTS.map(s => [s.key, s.name]));
+
+function shotDrawing(s) {
+  const [x, y, w, h] = s.frame;
+  return `<svg class="hint" viewBox="0 0 48 64" aria-hidden="true"><circle cx="24" cy="17" r="13" class="leaf"/><path d="M24 20V47" class="trunk"/>
+    <rect x="10" y="47" width="28" height="13" rx="2" class="block"/><rect x="20" y="51" width="8" height="4" class="plate"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" class="frame"/></svg>`;
+}
+// Most recent earlier photo of the same kind, so everyone stands in the same place.
+function lastPhoto(visits, key) {
+  for (const v of visits || []) {
+    const p = (v.photos || []).find(x => x.shot === key && x.thumb);
+    if (p) return { thumb: p.thumb, url: p.url, date: String(v.visited_at).slice(0, 10) };
+  }
+  return null;
+}
+function shotInputs(visits) {
+  return `<fieldset class="shots"><legend>Photos <span id="shotCount">0 of ${SHOTS.length}</span></legend>
+    ${SHOTS.map((s, i) => {
+      const last = lastPhoto(visits, s.key);
+      return `<div class="shot"><div class="how">${shotDrawing(s)}<div><strong>${i + 1}. ${s.name}</strong><p id="how_${s.key}">${s.how}</p></div></div>
+        ${last ? `<a class="last" href="${esc(last.url)}" target="_blank" rel="noopener"><img src="${esc(last.thumb)}" alt="Last photo: ${s.name}" loading="lazy"><span>Last time, ${esc(last.date)}. Stand in the same place.</span></a>` : ''}
+        <input class="file" id="p_${s.key}" type="file" accept="image/*" capture="environment" data-shot="${s.key}" aria-describedby="how_${s.key}">
+        <label class="take" for="p_${s.key}">Take photo<span class="sr">: ${s.name}</span></label>
+        <img class="preview" id="prev_${s.key}" alt=""></div>`;
+    }).join('')}</fieldset>`;
 }
 
 // Tree in storage: one form that moves it to its location, with new GPS and photos.
@@ -103,7 +134,7 @@ function placeForm(d) {
     <p class="muted">Do this at the tree, once it stands in its place. The status changes from In storage to Active.</p>
     <form id="place"><button type="button" class="secondary full" id="gpsBtn">Use my location</button>
       ${d.schema.filter(f => PLACE_FIELDS.indexOf(f.key) !== -1).map(f => field(f, start[f.key])).join('')}
-      ${shotInputs()}
+      ${shotInputs(d.visits)}
       <label for="v_notes">Notes</label><textarea id="v_notes" maxlength="1500"></textarea>
       <button class="full" type="submit">Save new location</button>
       <button class="secondary full" type="button" id="cancelPlace">Cancel</button>
@@ -129,7 +160,7 @@ function staffView(d) {
     <button class="full" type="button" id="placeBtn">Move to its location</button></div>`;
   const visit = `<div class="card"><h2>Add a visit</h2>
     <form id="visit">
-      ${shotInputs()}
+      ${shotInputs(d.visits)}
       <label for="v_notes">Notes</label><textarea id="v_notes" name="notes" maxlength="2000"></textarea>
       <p class="muted">Date, time, location and your name are added automatically.</p>
       <button class="full" type="submit" id="visitBtn">Save visit</button>
@@ -141,8 +172,8 @@ function staffView(d) {
 
 function visitHtml(v) {
   const photos = (v.photos || []).map(p => p.thumb
-    ? `<a href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.thumb)}" alt="${esc(p.shot)}" loading="lazy"></a>`
-    : `<span class="muted">${esc(p.shot)}: ${esc(p.name)}</span> `).join('');
+    ? `<a href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.thumb)}" alt="${esc(SHOT_NAME[p.shot] || p.shot)}" loading="lazy"></a>`
+    : `<span class="muted">${esc(SHOT_NAME[p.shot] || p.shot)}: ${esc(p.name)}</span> `).join('');
   return `<div class="visit"><div class="row"><strong>${esc(v.visited_at)}</strong><span class="muted">${esc(v.visited_by)}</span></div>
     ${v.notes ? `<p>${esc(v.notes)}</p>` : ''}<div>${photos}</div></div>`;
 }
@@ -159,9 +190,9 @@ function today() {
 }
 async function readPhotos() {
   const photos = {};
-  for (const s of ['close', 'medium', 'wide']) {
-    const file = document.getElementById('p_' + s).files[0];
-    if (file) photos[s] = await resizePhoto(file);
+  for (const { key } of SHOTS) {
+    const file = document.getElementById('p_' + key).files[0];
+    if (file) photos[key] = await resizePhoto(file);
   }
   return photos;
 }
@@ -226,13 +257,22 @@ function bind() {
     const f = q(name); if (!f) return;
     f.onsubmit = e => { e.preventDefault(); submitWith(f.querySelector('button[type=submit]'), 'Saving…', async () => {
       const inStorage = name === 'register' && state.where === 'storage';
-      check(await api(name === 'register' ? 'register' : 'update', Object.assign({ fields: formFields(f) }, inStorage ? { in_storage: true } : {})));
-      state.editing = false; load(inStorage ? 'Tree registered in storage. Scan the tag again when it stands at its location.' : name === 'register' ? 'Tree registered. Add the first visit with photos below.' : 'Changes saved.');
+      const photos = name === 'register' ? await readPhotos() : {};
+      const r = check(await api(name === 'register' ? 'register' : 'update', Object.assign({ fields: formFields(f) }, name === 'register' ? { photos } : {}, inStorage ? { in_storage: true } : {})));
+      state.editing = false;
+      load(r.photos_failed ? 'The tree is registered, but the photos are not saved. Add them as a visit below.'
+        : inStorage ? 'Tree registered in storage. Scan the tag again when it stands at its location.'
+        : name !== 'register' ? 'Changes saved.'
+        : Object.keys(photos).length ? 'Tree registered, with its first photos.' : 'Tree registered. Add the first visit with photos below.');
     }); };
   });
   document.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = () => {
     const prev = q('prev_' + inp.dataset.shot);
-    if (inp.files[0]) { prev.src = URL.createObjectURL(inp.files[0]); prev.style.display = 'block'; }
+    if (prev.src) URL.revokeObjectURL(prev.src);
+    if (inp.files[0]) prev.src = URL.createObjectURL(inp.files[0]); else prev.removeAttribute('src');
+    prev.style.display = inp.files[0] ? 'block' : 'none';
+    document.querySelector(`label[for="${inp.id}"]`).firstChild.textContent = inp.files[0] ? 'Take again' : 'Take photo';
+    q('shotCount').textContent = SHOTS.filter(s => q('p_' + s.key).files[0]).length + ' of ' + SHOTS.length;
   });
   if (q('place')) q('place').onsubmit = e => {
     e.preventDefault();

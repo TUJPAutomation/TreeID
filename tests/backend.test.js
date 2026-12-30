@@ -33,7 +33,7 @@ function makeSheet(rows, formulas) {
 
 const treesHeader = ['tree_id', 'tag_label', 'id_check', 'status', 'project', 'location', 'latitude', 'longitude', 'block_id', 'product_type', 'species', 'age', 'install date', 'sun exposure', 'GPS', 'notes', 'stock_id'];
 const trees = makeSheet([treesHeader, ...ids.map(id => [id, id.slice(0, 4) + '-' + id[4], 'OK', 'Unassigned', '', '', '', '', '', '', '', '', '', '', '', ''])], { 2: '=formula', 3: '=formula' });
-const visits = makeSheet([['visit_id', 'tree_id', 'visited_at', 'photo_close', 'photo_medium', 'photo_wide', 'gps', 'visited_by', 'notes']]);
+const visits = makeSheet([['visit_id', 'tree_id', 'visited_at', 'photo_close', 'photo_medium', 'photo_wide', 'gps', 'visited_by', 'notes', 'photo_base']]);
 const lists = makeSheet([['status', 'product_type', 'sun_exposure', 'project'], ['Unassigned', 'Jungle Block', 'Full sun', 'NOS'], ['Active', 'Other', 'Shade', ''], ['Dead', '', '', ''], ['Replaced', '', '', '']]);
 const sheets = { Trees: trees, Visits: visits, Lists: lists };
 const files = [];
@@ -101,6 +101,12 @@ const v = visits.rows[1];
 expect('visit row mapped by header', v[1] === '00018' && v[3] === 'Visits_Images/00018_20261104-101500_close.jpg' && v[4] === '' && v[7] === 'ferdinand@theurbanjungleproject.com' && v[8] === 'Looks fine', v);
 r = call({ action: 'get', id: '00018', token: 'T1' });
 expect('visit listed with thumbnails', r.visits.length === 1 && r.visits[0].photos.length === 2 && r.visits[0].photos[0].thumb.includes('thumbnail?id=F1'), r.visits);
+r = call({ action: 'visit', id: '00018', token: 'T1', photos: { wide: jpg, medium: jpg, close: jpg, base: jpg, other: jpg } });
+const v4 = visits.rows[2];
+expect('four photos, each in its own column', r.ok && ['_wide', '_medium', '_close', '_base'].every((s, i) => v4[[5, 4, 3, 9][i]].endsWith(s + '.jpg')) && files.length === 6, v4);
+r = call({ action: 'get', id: '00018', token: 'T1' });
+expect('photos listed whole tree first, trunk base last', r.visits[0].photos.map(p => p.shot).join() === 'wide,medium,close,base', r.visits[0]);
+visits.rows.pop();
 r = call({ action: 'report', id: '00018', message: 'Branch broken', contact: '' });
 expect('report ok + email', r.ok && sheets.Reports.rows.length === 2 && mails.length === 1, r);
 r = call({ action: 'report', id: '00018', message: 'spam', website: 'http://x' });
@@ -184,6 +190,20 @@ expect('public page of a dead tree is marked ended', r.ended === true && r.in_st
 trees.rows[4][3] = 'Active'; trees.rows[4][5] = 'North side';
 r = call({ action: 'update', id: ids[3], token: 'T4', fields: { status: 'In storage', location: 'North side' } });
 expect('back to storage sets Cuijk', r.ok && trees.rows[4][3] === 'In storage' && trees.rows[4][5] === 'Cuijk', trees.rows[4]);
+// Registration with photos: they become the first visit
+trees.rows[4][3] = 'Unassigned';
+let nv = visits.rows.length;
+r = call({ action: 'register', id: ids[3], token: 'T4', fields: { species: 'Acer campestre', gps: '52.3, 5.1' }, photos: { wide: jpg, base: jpg } });
+expect('register with photos adds the first visit', r.ok && visits.rows.length === nv + 1 && visits.rows[nv][8] === 'Registered.' && visits.rows[nv][6] === '52.3, 5.1' && visits.rows[nv][9].endsWith('_base.jpg'), visits.rows[nv]);
+r = call({ action: 'register', id: ids[3], token: 'T4', fields: {}, photos: { wide: jpg } });
+expect('refused registration saves no photos', r.error === 'already_registered' && visits.rows.length === nv + 1, r);
+trees.rows[4][3] = 'Unassigned';
+r = call({ action: 'register', id: ids[3], token: 'T4', fields: {} });
+expect('register without photos adds no visit', r.ok && visits.rows.length === nv + 1, r);
+trees.rows[4][3] = 'Unassigned'; sheets.Visits = null;
+r = call({ action: 'register', id: ids[3], token: 'T4', fields: {}, photos: { wide: jpg } });
+expect('failed photos do not lose the registration', r.ok && r.photos_failed && trees.rows[4][3] === 'Active', r);
+sheets.Visits = visits;
 // Species gives suggestions when the Lists tab has them
 lists.rows[0].push('species'); lists.rows[1].push('Acer campestre');
 r = call({ action: 'get', id: sid, token: 'T4' });

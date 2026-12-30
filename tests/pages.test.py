@@ -101,12 +101,12 @@ with sync_playwright() as p:
     reg = [c for c in calls if c["action"] == "register"][-1]
     ok("register payload", reg["fields"]["species"] == "Acer campestre" and reg["fields"]["install_date"] == "2026-11-02" and reg["token"])
 
-    for s in ("close", "medium", "wide"):
+    for s in ("wide", "medium", "close", "base"):
         pg.set_input_files(f"#p_{s}", files=[{"name": f"{s}.png", "mimeType": "image/png", "buffer": png}])
     pg.fill("#v_notes", "First visit")
     pg.click("#visitBtn"); pg.wait_for_selector("text=Visit saved"); pg.wait_for_selector("text=Recent visits")
     vis = [c for c in calls if c["action"] == "visit"][-1]
-    ok("visit payload has 3 jpeg photos + gps", sorted(vis["photos"].keys()) == ["close", "medium", "wide"] and base64.b64decode(vis["photos"]["close"])[:2] == b"\xff\xd8" and vis["gps"].startswith("52.37"))
+    ok("visit payload has 4 jpeg photos + gps", sorted(vis["photos"].keys()) == ["base", "close", "medium", "wide"] and base64.b64decode(vis["photos"]["close"])[:2] == b"\xff\xd8" and vis["gps"].startswith("52.37"))
     ok("visit listed", "First visit" in pg.inner_text("#app"))
     pg.screenshot(path=f"{OUT}/3_staff_registered.png", full_page=True)
 

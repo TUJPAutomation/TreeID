@@ -3,7 +3,7 @@
 Web pages behind the NFC tags on TUJP trees. Tapping a tag opens `https://trees.theurbanjungleproject.com/tree/00018`.
 
 - **Public visitors** see a short TUJP text, a few public fields and a "Report a problem" form.
-- **TUJP staff** sign in with their TUJP Google account. They can register a new tree, edit its details and add visits with three photos and notes.
+- **TUJP staff** sign in with their TUJP Google account. They can register a new tree, edit its details and add visits with four photos and notes.
 - **Blank tags** are programmed from the home page: it reserves the next free ID and writes the link onto the tag (Android), or gives the link to write with NFC Tools (iPhone).
 - **Data** lives in the Google Sheet `Tree_Database_TUJP`, and photos in the Drive folder `Visits_Images`. AppSheet keeps working on the same data.
 
@@ -40,7 +40,8 @@ Order matters: Google first (you need its IDs), then GitHub and Netlify, then th
    The optional Trees column `stock_id` holds the tree's number in the sheet TUJP Voorraad (`TUJP-0013`). It is not the tag number, and only for trees that had one before they got a tag.
    The Lists column `species` gives suggestions on the form; another name can still be typed.
    New printed tags delivered? Raise `LAST_DELIVERED_TAG` in `Code.gs`, so "Get next free ID" skips their numbers.
-3. Share the `Visits_Images` folder with `theurbanjungleproject.com` as Viewer, so colleagues see photo thumbnails.
+3. On the **Visits** tab, make sure the column `photo_base` exists (at the end is fine). `testSetup` tells you if a photo column is missing.
+4. Share the `Visits_Images` folder with `theurbanjungleproject.com` as Viewer, so colleagues see photo thumbnails.
 
 ## 2. Backend in Apps Script (15 min)
 
@@ -114,8 +115,8 @@ Type: CNAME   Name: trees   Value: tujp-trees.netlify.app
 ## 8. Test before writing real tags (15 min)
 
 1. Open `https://trees.theurbanjungleproject.com/tree/00042` on your phone. You should see "Not linked yet".
-2. Sign in with your TUJP account. The register form appears. Register a test tree and add a visit with three photos.
-3. Check the sheet: the Trees row, a new Visits row, and three photos in `Visits_Images` named after the tree.
+2. Sign in with your TUJP account. The register form appears. Register a test tree and add a visit with four photos.
+3. Check the sheet: the Trees row, a new Visits row, and four photos in `Visits_Images` named after the tree.
 4. Sign out. You should see only the public fields. Send a test report: it appears in a new Reports tab and you get an email.
 5. Sign in with a private Gmail account: the page should stay public only.
 6. Program a test tag from the home page (step 9) and tap it with an iPhone and an Android phone.
@@ -150,6 +151,7 @@ Use NTAG213 tags (not MIFARE Classic, 1K or S50), waterproof, with a hole. Use t
 The pages read the column headers, so you can add, rename or remove columns on the Trees tab without code changes, as long as you follow these rules:
 
 - Keep `tree_id`, `tag_label` and `status`, and the Visits headers.
+- The Visits photo columns are fixed, the tree health tool reads them: `photo_wide` is the whole tree, `photo_medium` the crown, `photo_close` the leaves and `photo_base` the trunk base.
 - A header containing "date" gets a date picker. `latitude` and `longitude` get a number field and the Use my location button.
 - A column on the Lists tab with the same name (spaces count as underscores) turns the field into a dropdown.
 

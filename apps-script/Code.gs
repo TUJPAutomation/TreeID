@@ -18,6 +18,9 @@ const REPORT_EMAIL = '';   // leave empty to email the script owner, or 'none' f
 const MAX_VISITS_SHOWN = 10;
 
 const TREES = 'Trees', VISITS = 'Visits', LISTS = 'Lists', REPORTS = 'Reports';
+// Photos of a visit, saved in the Visits columns photo_wide, photo_medium, photo_close and photo_base.
+// wide = whole tree, medium = crown, close = leaves, base = trunk base. The tree health tool reads these names.
+const SHOTS = ['wide', 'medium', 'close', 'base'];
 const LOCKED = ['tree_id', 'tag_label', 'id_check', 'qr_url'];
 // Statuses that mean "no tree linked yet". Reserved = ID claimed for a tag being programmed,
 // Tagged = ID already on a pre-programmed tag from the supplier (never handed out by claim).
@@ -47,7 +50,7 @@ function doPost(e) {
     if (!id) return json_({ ok: false, error: 'invalid_id' });
     switch (req.action) {
       case 'get': return json_(getTree_(id, user));
-      case 'register': return json_(withStaff_(user, () => saveTree_(id, req.fields || {}, user, 'register', req.in_storage === true)));
+      case 'register': return json_(withStaff_(user, () => registerTree_(id, req, user)));
       case 'update': return json_(withStaff_(user, () => saveTree_(id, req.fields || {}, user, 'update')));
       case 'place': return json_(withStaff_(user, () => placeTree_(id, req, user)));
       case 'visit': return json_(withStaff_(user, () => addVisit_(id, req, user)));
@@ -108,9 +111,7 @@ function visits_(id) {
     if (normaliseId_(data[r][ti]) !== id) continue;
     const v = {};
     keys.forEach((k, i) => { v[k] = data[r][i]; });
-    v.photos = ['photo_close', 'photo_medium', 'photo_wide']
-      .filter(k => v[k])
-      .map(k => photoLink_(folder, v[k], k.replace('photo_', '')));
+    v.photos = SHOTS.filter(s => v['photo_' + s]).map(s => photoLink_(folder, v['photo_' + s], s));
     out.push(v);
   }
   return out;
@@ -171,6 +172,20 @@ function saveTree_(id, fields, user, mode, inStorage) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// New tag on a tree. Photos are optional here; they become the first visit, the starting point to compare with later.
+function registerTree_(id, req, user) {
+  const fields = req.fields || {}, inStorage = req.in_storage === true;
+  const saved = saveTree_(id, fields, user, 'register', inStorage);
+  if (!saved.ok || !Object.keys(req.photos || {}).length) return saved;
+  try {
+    addVisit_(id, { gps: inStorage ? '' : fields.gps, photos: req.photos, notes: inStorage ? 'Registered in storage.' : 'Registered.' }, user);
+  } catch (err) {
+    console.error(err);
+    return { ok: true, photos_failed: true }; // the registration itself is saved
+  }
+  return { ok: true };
 }
 
 // A tree leaves storage: new location, GPS and photos in one go. The storage place it had is kept in the visit note.
@@ -244,7 +259,7 @@ function addVisit_(id, req, user) {
     visited_by: user.email,
     notes: String(req.notes || '').slice(0, 2000)
   };
-  ['close', 'medium', 'wide'].forEach(shot => {
+  SHOTS.forEach(shot => {
     const b64 = photos[shot];
     if (!b64) return;
     const name = id + '_' + stamp + '_' + shot + '.jpg';
@@ -403,6 +418,8 @@ function json_(obj) {
 function testSetup() {
   const t = trees_();
   console.log('Trees columns: ' + t.keys.join(', '));
+  const visitKeys = ss_().getSheetByName(VISITS).getDataRange().getValues()[0].map(norm_);
+  console.log('Missing photo columns in Visits: ' + (SHOTS.map(s => 'photo_' + s).filter(k => visitKeys.indexOf(k) === -1).join(', ') || 'none'));
   console.log('Photo folder: ' + (photoFolder_() ? photoFolder_().getName() : 'NOT FOUND'));
   console.log(JSON.stringify(getTree_('00018', null)));
 }

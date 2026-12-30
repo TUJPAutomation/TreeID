@@ -32,8 +32,23 @@ button.full { width: 100%; margin-top: 16px; }
 button:disabled { opacity: .5; cursor: default; }
 .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .shot { border: 1px dashed var(--green-grey); border-radius: 16px; padding: 12px; margin-top: 10px; }
-.shot img { max-width: 100%; border-radius: 12px; margin-top: 8px; display: none; }
-.visits img { width: 31%; border-radius: 10px; margin: 4px 1% 0 0; aspect-ratio: 1; object-fit: cover; }
+.shots { border: 0; padding: 0; margin: 20px 0 0; min-width: 0; }
+.shots legend { padding: 0; font-weight: 600; width: 100%; }
+#shotCount { float: right; font-family: "Space Mono", monospace; font-size: 12px; font-weight: 400; padding: 4px 10px; border-radius: 999px; background: var(--yellow); }
+.how { display: flex; gap: 12px; align-items: flex-start; }
+.how p { margin: 4px 0 0; font-size: 14px; color: var(--deep-soft); }
+.hint { width: 48px; height: 64px; flex: none; }
+.hint .leaf { fill: var(--green-grey); } .hint .trunk { stroke: var(--deep-soft); stroke-width: 3; }
+.hint .block { fill: var(--deep-soft); } .hint .plate { fill: var(--yellow); }
+.hint .frame { fill: none; stroke: var(--deep); stroke-width: 2; stroke-dasharray: 4 2; }
+.last { display: flex; gap: 10px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--deep-soft); }
+.last img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; flex: none; }
+.preview { max-width: 100%; border-radius: 12px; margin-top: 8px; display: none; }
+.file, .sr { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.shot { position: relative; }
+label.take { text-align: center; font-size: 16px; font-weight: 600; margin: 12px 0 0; padding: 12px 20px; border-radius: 999px; background: var(--green-grey-soft); color: var(--deep); cursor: pointer; }
+.file:focus-visible + .take { outline: 3px solid var(--deep); outline-offset: 2px; }
+.visits img { width: 23%; border-radius: 10px; margin: 4px 1% 0 0; aspect-ratio: 1; object-fit: cover; }
 .visit { border-top: 1px solid var(--green-grey-soft); padding-top: 12px; margin-top: 12px; }
 .msg { padding: 12px 14px; border-radius: 14px; background: var(--yellow-soft); margin: 0 0 16px; }
 .msg.error { background: #F7DED9; color: var(--alert); }
