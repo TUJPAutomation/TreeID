@@ -8,8 +8,8 @@ window.TREE_CONFIG = Object.assign({
   BASE_URL: 'https://trees.theurbanjungleproject.com',
   PHOTO_MAX_SIDE: 2400,
   PHOTO_QUALITY: 0.85,
-  PUBLIC_TEXT: 'This tree is part of a greening project by The Urban Jungle Project. We track its health so it can grow old in the city.',
-  STORAGE_TEXT: 'This tree is in the storage of The Urban Jungle Project, waiting for its place in the city.',
-  ENDED_TEXT: 'This tree is no longer part of our projects.',
-  LABELS: { tag_label: 'Tree ID', species: 'Species', project: 'Project', product_type: 'Planted in', install_date: 'Planted on' }
+  PUBLIC_TEXT: 'Deze boom hoort bij een groenproject van The Urban Jungle Project. We volgen zijn gezondheid, zodat hij oud kan worden in de stad.',
+  STORAGE_TEXT: 'Deze boom staat in de opslag van The Urban Jungle Project en wacht op zijn plek in de stad.',
+  ENDED_TEXT: 'Deze boom hoort niet meer bij onze projecten.',
+  LABELS: { tag_label: 'Tree ID', species: 'Soort', project: 'Project', product_type: 'Geplant in', install_date: 'Geplant op' }
 }, window.TREE_CONFIG || {});

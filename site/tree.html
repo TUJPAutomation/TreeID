@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tree | The Urban Jungle Project</title>
+<title>Boom | The Urban Jungle Project</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
@@ -14,9 +14,9 @@
 <header>
   <a href="/"><img src="/assets/tujp-logo.svg" alt="The Urban Jungle Project"></a>
   <div class="eyebrow">Tree ID</div>
-  <h1 id="title">Tree</h1>
+  <h1 id="title">Boom</h1>
 </header>
-<main id="app"><p class="muted">Loading…</p></main>
+<main id="app"><p class="muted">Laden…</p></main>
 <footer id="foot"></footer>
 <script src="/config.js"></script>
 <script src="/assets/common.js"></script>
@@ -24,13 +24,13 @@
 // Tree page: public view, staff registration, details and visits.
 async function load(notice) {
   const id = state.id;
-  if (!id) { app.innerHTML = msg('This tag does not contain a valid tree ID.', true); return; }
-  document.getElementById('title').textContent = 'Tree ' + label(id);
-  app.innerHTML = (notice ? msg(notice) : '') + '<p class="muted">Loading…</p>';
+  if (!id) { app.innerHTML = msg('Op deze tag staat geen geldig tree ID.', true); return; }
+  document.getElementById('title').textContent = 'Boom ' + label(id);
+  app.innerHTML = (notice ? msg(notice) : '') + '<p class="muted">Laden…</p>';
   let d;
-  try { d = await api('get'); } catch (e) { app.innerHTML = msg('Could not reach the tree register. Check your connection and try again.', true); return; }
-  if (!d.ok) { app.innerHTML = msg(d.error === 'not_found' ? 'This tree ID is not in the register.' : 'Something went wrong: ' + d.error, true); return; }
-  if (state.token && !d.staff) { saveToken(null); state.token = null; notice = 'Sign-in only works with a TUJP Google account.'; }
+  try { d = await api('get'); } catch (e) { app.innerHTML = msg('Het bomenregister is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.', true); return; }
+  if (!d.ok) { app.innerHTML = msg(d.error === 'not_found' ? 'Dit tree ID staat niet in het register.' : 'Er ging iets mis: ' + d.error, true); return; }
+  if (state.token && !d.staff) { saveToken(null); state.token = null; notice = 'Inloggen werkt alleen met een Google-account van TUJP.'; }
   state.data = d;
   app.innerHTML = (notice ? msg(notice) : '') + (d.staff ? staffView(d) : publicView(d));
   renderFooter(d.staff ? d.user : null);
@@ -38,15 +38,15 @@ async function load(notice) {
 }
 
 function publicView(d) {
-  if (!d.registered) return `<div class="card"><h2>Not linked yet</h2><p>This tag has not been linked to a tree yet.</p></div>`;
+  if (!d.registered) return `<div class="card"><h2>Nog niet gekoppeld</h2><p>Deze tag is nog niet aan een boom gekoppeld.</p></div>`;
   const rows = Object.keys(d.tree).map(k => `<dt>${esc(CONFIG.LABELS[k] || k)}</dt><dd>${esc(d.tree[k])}</dd>`).join('');
   return `<div class="card"><p>${esc(d.in_storage ? CONFIG.STORAGE_TEXT : d.ended ? CONFIG.ENDED_TEXT : CONFIG.PUBLIC_TEXT)}</p><dl>${rows}</dl></div>
-  <div class="card"><h2>Something wrong with this tree?</h2>
+  <div class="card"><h2>Is er iets mis met deze boom?</h2>
     <form id="report">
-      <label for="r_msg">What did you notice?</label><textarea id="r_msg" name="message" required maxlength="1000"></textarea>
-      <label for="r_contact">Email or phone (optional)</label><input id="r_contact" name="contact" maxlength="200">
+      <label for="r_msg">Wat heb je gezien?</label><textarea id="r_msg" name="message" required maxlength="1000"></textarea>
+      <label for="r_contact">E-mail of telefoon (niet verplicht)</label><input id="r_contact" name="contact" maxlength="200">
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button class="full" type="submit">Send report</button>
+      <button class="full" type="submit">Melding versturen</button>
     </form></div>`;
 }
 
@@ -59,7 +59,7 @@ function field(f, value) {
       f.options.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('') +
       (v && f.options.indexOf(v) === -1 ? `<option selected>${esc(v)}</option>` : '') + `</select>`;
   } else if (f.type === 'suggest') {
-    input = `<input id="${id}" name="${esc(f.key)}" value="${esc(v)}" list="dl_${esc(f.key)}" autocomplete="off" placeholder="Type to search">
+    input = `<input id="${id}" name="${esc(f.key)}" value="${esc(v)}" list="dl_${esc(f.key)}" autocomplete="off" placeholder="Typ om te zoeken">
       <datalist id="dl_${esc(f.key)}">${f.options.map(o => `<option value="${esc(o)}"></option>`).join('')}</datalist>`;
   } else if (f.type === 'textarea') {
     input = `<textarea id="${id}" name="${esc(f.key)}">${esc(v)}</textarea>`;
@@ -72,18 +72,18 @@ function field(f, value) {
   } else {
     input = `<input id="${id}" name="${esc(f.key)}" value="${esc(v)}">`;
   }
-  return `<label for="${id}">${esc(f.key === 'stock_id' ? 'old stock number (TUJP-…, optional)' : f.header)}</label>${input}`;
+  return `<label for="${id}">${esc(f.key === 'stock_id' ? 'oud voorraadnummer (TUJP-…, niet verplicht)' : f.header)}</label>${input}`;
 }
 
 function treeForm(d, register) {
   const fields = d.schema.filter(f => !f.locked && !(register && f.key === 'status') && !(!register && d.in_storage && STORAGE_HIDES_EDIT.indexOf(f.key) !== -1));
   const hasGps = fields.some(f => f.key === 'latitude' || f.key === 'gps');
   return `<form id="${register ? 'register' : 'edit'}">
-    ${hasGps ? `<button type="button" class="secondary full" id="gpsBtn">Use my location</button>` : ''}
+    ${hasGps ? `<button type="button" class="secondary full" id="gpsBtn">Mijn locatie gebruiken</button>` : ''}
     ${fields.map(f => field(f, d.tree[f.key])).join('')}
     ${register ? shotInputs() : ''}
-    <button class="full" type="submit">${register ? 'Register this tree' : 'Save changes'}</button>
-    ${register ? '' : `<button class="secondary full" type="button" id="cancelEdit">Cancel</button>`}
+    <button class="full" type="submit">${register ? 'Boom registreren' : 'Wijzigingen opslaan'}</button>
+    ${register ? '' : `<button class="secondary full" type="button" id="cancelEdit">Annuleren</button>`}
   </form>`;
 }
 
@@ -95,10 +95,10 @@ const PLACE_FIELDS = ['project', 'location', 'gps', 'latitude', 'longitude', 'pr
 // The four photos of a health check, in walking order. `key` is the column in Visits (photo_wide, ...): never rename.
 // `frame` is what the small drawing marks: x, y, width, height.
 const SHOTS = [
-  { key: 'wide', name: 'Whole tree', frame: [3, 2, 42, 60], how: 'Stand straight in front of the TUJP plate, phone at chest height (1.5 m). Whole tree in view, with the plate at the bottom.' },
-  { key: 'medium', name: 'Crown', frame: [7, 3, 34, 27], how: 'Walk a quarter turn to the left side. Fill the photo with the upper two thirds of the crown.' },
-  { key: 'close', name: 'Leaves', frame: [26, 7, 14, 14], how: '5 to 10 leaves from the sunny top, close up and sharp, on a grey card with a ruler if you have one. No leaves on the tree? Skip this one.' },
-  { key: 'base', name: 'Trunk base', frame: [12, 32, 24, 19], how: 'Trunk from the soil up to 1 m, with the soil and the anchoring in view.' }
+  { key: 'wide', name: 'Hele boom', frame: [3, 2, 42, 60], how: 'Ga recht voor het TUJP-plaatje staan, met je telefoon op borsthoogte (1,5 m). Zet de hele boom in beeld, met het plaatje onderin.' },
+  { key: 'medium', name: 'Kroon', frame: [7, 3, 34, 27], how: 'Loop vanaf het plaatje een kwart rondje naar de linkerkant van de bak. Zet de bovenste twee derde van de kroon in beeld.' },
+  { key: 'close', name: 'Blad', frame: [26, 7, 14, 14], how: 'Maak van dichtbij een scherpe foto van 5 tot 10 bladeren, bovenin aan de zonkant. Houd er een grijze kaart met liniaal achter, als je die bij je hebt. Pluk geen blad. Geen blad aan de boom? Sla deze foto over.' },
+  { key: 'base', name: 'Stamvoet', frame: [12, 32, 24, 19], how: 'Fotografeer de stam vanaf de grond tot 1 meter hoog. Zet ook de grond en de verankering in beeld.' }
 ];
 const SHOT_NAME = Object.fromEntries(SHOTS.map(s => [s.key, s.name]));
 
@@ -116,13 +116,13 @@ function lastPhoto(visits, key) {
   return null;
 }
 function shotInputs(visits) {
-  return `<fieldset class="shots"><legend>Photos <span id="shotCount">0 of ${SHOTS.length}</span></legend>
+  return `<fieldset class="shots"><legend>Foto's <span id="shotCount">0 van ${SHOTS.length}</span></legend>
     ${SHOTS.map((s, i) => {
       const last = lastPhoto(visits, s.key);
       return `<div class="shot"><div class="how">${shotDrawing(s)}<div><strong>${i + 1}. ${s.name}</strong><p id="how_${s.key}">${s.how}</p></div></div>
-        ${last ? `<a class="last" href="${esc(last.url)}" target="_blank" rel="noopener"><img src="${esc(last.thumb)}" alt="Last photo: ${s.name}" loading="lazy"><span>Last time, ${esc(last.date)}. Stand in the same place.</span></a>` : ''}
+        ${last ? `<a class="last" href="${esc(last.url)}" target="_blank" rel="noopener"><img src="${esc(last.thumb)}" alt="Vorige foto: ${s.name}" loading="lazy"><span>Vorige keer, ${esc(last.date)}. Ga op dezelfde plek staan.</span></a>` : ''}
         <input class="file" id="p_${s.key}" type="file" accept="image/*" capture="environment" data-shot="${s.key}" aria-describedby="how_${s.key}">
-        <label class="take" for="p_${s.key}">Take photo<span class="sr">: ${s.name}</span></label>
+        <label class="take" for="p_${s.key}">Foto maken<span class="sr">: ${s.name}</span></label>
         <img class="preview" id="prev_${s.key}" alt=""></div>`;
     }).join('')}</fieldset>`;
 }
@@ -130,44 +130,44 @@ function shotInputs(visits) {
 // Tree in storage: one form that moves it to its location, with new GPS and photos.
 function placeForm(d) {
   const start = Object.assign({}, d.tree, { location: '', gps: '', latitude: '', longitude: '', install_date: today() });
-  return `<div class="card"><h2>Move to its location</h2>
-    <p class="muted">Do this at the tree, once it stands in its place. The status changes from In storage to Active.</p>
-    <form id="place"><button type="button" class="secondary full" id="gpsBtn">Use my location</button>
+  return `<div class="card"><h2>Naar de locatie verplaatsen</h2>
+    <p class="muted">Doe dit bij de boom, als hij op zijn plek staat. De status gaat van In storage naar Active.</p>
+    <form id="place"><button type="button" class="secondary full" id="gpsBtn">Mijn locatie gebruiken</button>
       ${d.schema.filter(f => PLACE_FIELDS.indexOf(f.key) !== -1).map(f => field(f, start[f.key])).join('')}
       ${shotInputs(d.visits)}
-      <label for="v_notes">Notes</label><textarea id="v_notes" maxlength="1500"></textarea>
-      <button class="full" type="submit">Save new location</button>
-      <button class="secondary full" type="button" id="cancelPlace">Cancel</button>
+      <label for="v_notes">Notities</label><textarea id="v_notes" maxlength="1500"></textarea>
+      <button class="full" type="submit">Nieuwe locatie opslaan</button>
+      <button class="secondary full" type="button" id="cancelPlace">Annuleren</button>
     </form></div>`;
 }
 
 function staffView(d) {
   if (!d.registered) {
-    return `<div class="card"><span class="pill">New tag</span><h2 style="margin-top:12px">Register this tree</h2>
-      <p class="muted">Fill in what you know now. Everything except the ID can be changed later.</p>
-      <div class="choice" role="group" aria-label="Where is the tree now?">
-        <button type="button" data-where="location" aria-pressed="true">At its location</button>
-        <button type="button" data-where="storage" aria-pressed="false">In our storage</button></div>
-      <p class="muted" id="storageNote" hidden>Location becomes Cuijk. Keep the exact place and the reservation in the stock app.</p>
+    return `<div class="card"><span class="pill">Nieuwe tag</span><h2 style="margin-top:12px">Boom registreren</h2>
+      <p class="muted">Vul in wat je nu weet. Alles behalve het ID kun je later nog wijzigen.</p>
+      <div class="choice" role="group" aria-label="Waar staat de boom nu?">
+        <button type="button" data-where="location" aria-pressed="true">Op locatie</button>
+        <button type="button" data-where="storage" aria-pressed="false">In onze opslag</button></div>
+      <p class="muted" id="storageNote" hidden>De locatie wordt Cuijk. De precieze plek en de reservering houd je bij in de voorraadapp.</p>
       ${treeForm(d, true)}</div>`;
   }
   const info = state.editing ? treeForm(d, false) :
     `<dl>${d.schema.filter(f => d.tree[f.key] !== '').map(f => `<dt>${esc(f.header)}</dt><dd>${esc(d.tree[f.key])}</dd>`).join('')}</dl>
-     <button class="secondary full" id="editBtn" type="button">Edit details</button>`;
+     <button class="secondary full" id="editBtn" type="button">Gegevens wijzigen</button>`;
   if (d.in_storage && state.placing) return placeForm(d);
-  const place = !d.in_storage || state.editing ? '' : `<div class="card"><h2>In storage</h2>
-    <p>Does this tree now stand at its location? Add the new GPS and photos.</p>
-    <button class="full" type="button" id="placeBtn">Move to its location</button></div>`;
-  const visit = `<div class="card"><h2>Add a visit</h2>
+  const place = !d.in_storage || state.editing ? '' : `<div class="card"><h2>In opslag</h2>
+    <p>Staat deze boom nu op zijn locatie? Voeg de nieuwe GPS en foto's toe.</p>
+    <button class="full" type="button" id="placeBtn">Naar de locatie verplaatsen</button></div>`;
+  const visit = `<div class="card"><h2>Bezoek toevoegen</h2>
     <form id="visit">
       ${shotInputs(d.visits)}
-      <label for="v_notes">Notes</label><textarea id="v_notes" name="notes" maxlength="2000"></textarea>
-      <p class="muted">Date, time, location and your name are added automatically.</p>
-      <button class="full" type="submit" id="visitBtn">Save visit</button>
+      <label for="v_notes">Notities</label><textarea id="v_notes" name="notes" maxlength="2000"></textarea>
+      <p class="muted">Datum, tijd, locatie en je naam worden automatisch toegevoegd.</p>
+      <button class="full" type="submit" id="visitBtn">Bezoek opslaan</button>
     </form></div>`;
-  return `${place}<div class="card"><div class="row"><h2>Tree details</h2><span class="pill">${esc(d.tree.status)}</span></div>${info}</div>
+  return `${place}<div class="card"><div class="row"><h2>Gegevens van de boom</h2><span class="pill">${esc(d.tree.status)}</span></div>${info}</div>
   ${visit}
-  <div class="card visits"><h2>Recent visits</h2>${d.visits.length ? d.visits.map(visitHtml).join('') : '<p class="muted">No visits yet.</p>'}</div>`;
+  <div class="card visits"><h2>Laatste bezoeken</h2>${d.visits.length ? d.visits.map(visitHtml).join('') : '<p class="muted">Nog geen bezoeken.</p>'}</div>`;
 }
 
 function visitHtml(v) {
@@ -208,7 +208,7 @@ function setWhere(where) {
     document.querySelector(`label[for="f_${k}"]`).hidden = inStorage;
   });
   document.getElementById('storageNote').hidden = !inStorage;
-  document.querySelector('#register button[type=submit]').textContent = inStorage ? 'Register in storage' : 'Register this tree';
+  document.querySelector('#register button[type=submit]').textContent = inStorage ? 'Registreren in opslag' : 'Boom registreren';
 }
 function getPosition() {
   return new Promise(resolve => {
@@ -229,7 +229,7 @@ function resizePhoto(file) {
       URL.revokeObjectURL(img.src);
       resolve(c.toDataURL('image/jpeg', CONFIG.PHOTO_QUALITY).split(',')[1]);
     };
-    img.onerror = () => reject(new Error('Could not read photo'));
+    img.onerror = () => reject(new Error('De foto kan niet worden gelezen'));
     img.src = URL.createObjectURL(file);
   });
 }
@@ -238,15 +238,15 @@ function bind() {
   const q = s => document.getElementById(s);
   state.where = 'location';
   if (q('gpsBtn')) q('gpsBtn').onclick = async e => {
-    e.target.textContent = 'Finding location…';
+    e.target.textContent = 'Locatie zoeken…';
     const p = await getPosition();
     if (p) {
       if (q('f_gps')) q('f_gps').value = p.lat + ', ' + p.lon;
       if (q('f_latitude')) q('f_latitude').value = p.lat;
       if (q('f_longitude')) q('f_longitude').value = p.lon;
-      e.target.textContent = 'Location added';
+      e.target.textContent = 'Locatie toegevoegd';
     }
-    else e.target.textContent = 'No location found, type it in';
+    else e.target.textContent = 'Geen locatie gevonden, vul hem zelf in';
   };
   document.querySelectorAll('[data-where]').forEach(b => b.onclick = () => setWhere(b.dataset.where));
   if (q('placeBtn')) q('placeBtn').onclick = () => { state.placing = true; load(); };
@@ -255,15 +255,15 @@ function bind() {
   if (q('cancelEdit')) q('cancelEdit').onclick = () => { state.editing = false; load(); };
   ['register', 'edit'].forEach(name => {
     const f = q(name); if (!f) return;
-    f.onsubmit = e => { e.preventDefault(); submitWith(f.querySelector('button[type=submit]'), 'Saving…', async () => {
+    f.onsubmit = e => { e.preventDefault(); submitWith(f.querySelector('button[type=submit]'), 'Opslaan…', async () => {
       const inStorage = name === 'register' && state.where === 'storage';
       const photos = name === 'register' ? await readPhotos() : {};
       const r = check(await api(name === 'register' ? 'register' : 'update', Object.assign({ fields: formFields(f) }, name === 'register' ? { photos } : {}, inStorage ? { in_storage: true } : {})));
       state.editing = false;
-      load(r.photos_failed ? 'The tree is registered, but the photos are not saved. Add them as a visit below.'
-        : inStorage ? 'Tree registered in storage. Scan the tag again when it stands at its location.'
-        : name !== 'register' ? 'Changes saved.'
-        : Object.keys(photos).length ? 'Tree registered, with its first photos.' : 'Tree registered. Add the first visit with photos below.');
+      load(r.photos_failed ? 'De boom is geregistreerd, maar de foto\'s zijn niet opgeslagen. Voeg ze hieronder toe als bezoek.'
+        : inStorage ? 'De boom is geregistreerd in de opslag. Scan de tag opnieuw als hij op zijn locatie staat.'
+        : name !== 'register' ? 'Wijzigingen opgeslagen.'
+        : Object.keys(photos).length ? 'De boom is geregistreerd, met de eerste foto\'s.' : 'De boom is geregistreerd. Voeg hieronder het eerste bezoek met foto\'s toe.');
     }); };
   });
   document.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = () => {
@@ -271,38 +271,38 @@ function bind() {
     if (prev.src) URL.revokeObjectURL(prev.src);
     if (inp.files[0]) prev.src = URL.createObjectURL(inp.files[0]); else prev.removeAttribute('src');
     prev.style.display = inp.files[0] ? 'block' : 'none';
-    document.querySelector(`label[for="${inp.id}"]`).firstChild.textContent = inp.files[0] ? 'Take again' : 'Take photo';
-    q('shotCount').textContent = SHOTS.filter(s => q('p_' + s.key).files[0]).length + ' of ' + SHOTS.length;
+    document.querySelector(`label[for="${inp.id}"]`).firstChild.textContent = inp.files[0] ? 'Opnieuw maken' : 'Foto maken';
+    q('shotCount').textContent = SHOTS.filter(s => q('p_' + s.key).files[0]).length + ' van ' + SHOTS.length;
   });
   if (q('place')) q('place').onsubmit = e => {
     e.preventDefault();
-    submitWith(q('place').querySelector('button[type=submit]'), 'Saving…', async () => {
+    submitWith(q('place').querySelector('button[type=submit]'), 'Opslaan…', async () => {
       const fields = formFields(q('place'));
       const photos = await readPhotos();
       if (!fields.project || !fields.gps || !Object.keys(photos).length) throw new Error(ERRORS.place_incomplete);
       const r = check(await api('place', { fields, photos, notes: q('v_notes').value.trim() }));
       state.placing = false;
-      load(r.photos_failed ? 'The new location is saved, but the photos are not. Add them as a visit below.' : 'New location saved. The tree is now Active.');
+      load(r.photos_failed ? 'De nieuwe locatie is opgeslagen, maar de foto\'s niet. Voeg ze hieronder toe als bezoek.' : 'Nieuwe locatie opgeslagen. De boom is nu Active.');
     });
   };
   if (q('visit')) q('visit').onsubmit = e => {
     e.preventDefault();
-    submitWith(q('visitBtn'), 'Uploading…', async () => {
+    submitWith(q('visitBtn'), 'Uploaden…', async () => {
       const photos = await readPhotos();
       const notes = q('v_notes').value.trim();
-      if (!Object.keys(photos).length && !notes) throw new Error('Add at least one photo or a note.');
+      if (!Object.keys(photos).length && !notes) throw new Error('Voeg minstens één foto of een notitie toe.');
       const p = await getPosition();
       check(await api('visit', { photos, notes, gps: p ? p.lat + ', ' + p.lon : '' }));
-      load('Visit saved.');
+      load('Bezoek opgeslagen.');
     });
   };
   if (q('report')) q('report').onsubmit = e => {
     e.preventDefault();
     const f = q('report');
-    submitWith(f.querySelector('button'), 'Sending…', async () => {
+    submitWith(f.querySelector('button'), 'Versturen…', async () => {
       const data = formFields(f); data.website = f.website.value;
       check(await api('report', data));
-      f.outerHTML = msg('Thank you, we have received your report.');
+      f.outerHTML = msg('Bedankt, we hebben je melding ontvangen.');
     });
   };
 }

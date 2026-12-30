@@ -5,6 +5,7 @@ Web pages behind the NFC tags on TUJP trees. Tapping a tag opens `https://trees.
 - **Public visitors** see a short TUJP text, a few public fields and a "Report a problem" form.
 - **TUJP staff** sign in with their TUJP Google account. They can register a new tree, edit its details and add visits with four photos and notes.
 - **Blank tags** are programmed from the home page: it reserves the next free ID and writes the link onto the tag (Android), or gives the link to write with NFC Tools (iPhone).
+- **Language:** the pages are in Dutch. Field names, statuses and other values come from the sheet and stay as they are there.
 - **Data** lives in the Google Sheet `Tree_Database_TUJP`, and photos in the Drive folder `Visits_Images`. AppSheet keeps working on the same data.
 
 ## How it fits together
@@ -36,10 +37,10 @@ Order matters: Google first (you need its IDs), then GitHub and Netlify, then th
 ## 1. Prepare the sheet (5 min)
 
 1. Open the Google Sheet `Tree_Database_TUJP`.
-2. On the **Lists** tab, add `Reserved` and `In storage` under `status` (below Replaced). The tag programming uses `Reserved` to hold an ID while a tag is written. `In storage` is a tree with a tag that still stands in our own storage; "Move to its location" on its page asks for project, GPS and photos and makes it `Active`.
+2. On the **Lists** tab, add `Reserved` and `In storage` under `status` (below Replaced). The tag programming uses `Reserved` to hold an ID while a tag is written. `In storage` is a tree with a tag that still stands in our own storage; "Naar de locatie verplaatsen" on its page asks for project, GPS and photos and makes it `Active`.
    The optional Trees column `stock_id` holds the tree's number in the sheet TUJP Voorraad (`TUJP-0013`). It is not the tag number, and only for trees that had one before they got a tag.
    The Lists column `species` gives suggestions on the form; another name can still be typed.
-   New printed tags delivered? Raise `LAST_DELIVERED_TAG` in `Code.gs`, so "Get next free ID" skips their numbers.
+   New printed tags delivered? Raise `LAST_DELIVERED_TAG` in `Code.gs`, so "Volgend vrij ID ophalen" skips their numbers.
 3. On the **Visits** tab, make sure the column `photo_base` exists (at the end is fine). `testSetup` tells you if a photo column is missing.
 4. Share the `Visits_Images` folder with `theurbanjungleproject.com` as Viewer, so colleagues see photo thumbnails.
 
@@ -114,8 +115,8 @@ Type: CNAME   Name: trees   Value: tujp-trees.netlify.app
 
 ## 8. Test before writing real tags (15 min)
 
-1. Open `https://trees.theurbanjungleproject.com/tree/00042` on your phone. You should see "Not linked yet".
-2. Sign in with your TUJP account. The register form appears. Register a test tree and add a visit with four photos.
+1. Open `https://trees.theurbanjungleproject.com/tree/00042` on your phone. You should see "Nog niet gekoppeld".
+2. Sign in with your TUJP account. The register form appears (the pages are in Dutch). Register a test tree and add a visit with four photos.
 3. Check the sheet: the Trees row, a new Visits row, and four photos in `Visits_Images` named after the tree.
 4. Sign out. You should see only the public fields. Send a test report: it appears in a new Reports tab and you get an email.
 5. Sign in with a private Gmail account: the page should stay public only.
@@ -123,12 +124,12 @@ Type: CNAME   Name: trees   Value: tujp-trees.netlify.app
 
 ## 9. Programming blank tags
 
-Open `https://trees.theurbanjungleproject.com`, sign in, and tap **Get next free ID**. The ID is reserved for you in the sheet.
+Open `https://trees.theurbanjungleproject.com`, sign in, and tap **Volgend vrij ID ophalen**. The ID is reserved for you in the sheet.
 
-- **Android (Chrome):** hold a blank tag to the back of the phone and tap **Write tag**. The page refuses tags that already belong to another tree. Leave "Lock permanently" off unless you're sure: a locked tag can never be changed.
-- **iPhone:** browsers on iPhone can't write tags. Tap **Copy link**, then in NFC Tools: Write, Add a record, URL, paste, Write. Then set the TUJP tag password (Other, Set password).
+- **Android (Chrome):** hold a blank tag to the back of the phone and tap **Tag schrijven**. The page refuses tags that already belong to another tree. Leave "Tag definitief vergrendelen" off unless you're sure: a locked tag can never be changed.
+- **iPhone:** browsers on iPhone can't write tags. Tap **Link kopiëren**, then in NFC Tools: Write, Add a record, URL, paste, Write. Then set the TUJP tag password (Other, Set password).
 
-Then write the ID on the tag with a paint marker, fix it to the tree, and tap **Register this tree**.
+Then write the ID on the tag with a paint marker, fix it to the tree, and tap **Deze boom registreren**.
 
 Use NTAG213 tags (not MIFARE Classic, 1K or S50), waterproof, with a hole. Use the on-metal version for metal pots.
 
@@ -152,7 +153,7 @@ The pages read the column headers, so you can add, rename or remove columns on t
 
 - Keep `tree_id`, `tag_label` and `status`, and the Visits headers.
 - The Visits photo columns are fixed, the tree health tool reads them: `photo_wide` is the whole tree, `photo_medium` the crown, `photo_close` the leaves and `photo_base` the trunk base.
-- A header containing "date" gets a date picker. `latitude` and `longitude` get a number field and the Use my location button.
+- A header containing "date" gets a date picker. `latitude` and `longitude` get a number field and the button "Mijn locatie gebruiken".
 - A column on the Lists tab with the same name (spaces count as underscores) turns the field into a dropdown.
 
 ## Pushing backend changes from the repo (optional, with clasp)

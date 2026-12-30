@@ -53,7 +53,7 @@ function initGis() {
     }
   }
   const el = document.getElementById('gsi');
-  if (el) google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill' });
+  if (el) google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'nl' });
 }
 function signOut() {
   saveToken(null); state.token = null;
@@ -64,8 +64,8 @@ function signOut() {
 function renderFooter(staffEmail) {
   if (staffEmail) store.set('tujp_staff', '1');
   document.getElementById('foot').innerHTML = staffEmail
-    ? `<span class="muted">Signed in as ${esc(staffEmail)}</span> · <a href="#" onclick="signOut();return false">Sign out</a>`
-    : `<p class="muted">TUJP staff</p><div id="gsi" style="display:inline-block"></div>`;
+    ? `<span class="muted">Ingelogd als ${esc(staffEmail)}</span> · <a href="#" onclick="signOut();return false">Uitloggen</a>`
+    : `<p class="muted">Voor TUJP-medewerkers</p><div id="gsi" style="display:inline-block"></div>`;
   initGis();
 }
 
@@ -73,20 +73,20 @@ function renderFooter(staffEmail) {
 async function api(action, body) {
   const payload = Object.assign({ action, id: state.id, token: state.token }, body || {});
   const res = await fetch(CONFIG.API_URL, { method: 'POST', body: JSON.stringify(payload) });
-  if (!res.ok) throw new Error('Network error ' + res.status);
+  if (!res.ok) throw new Error('Netwerkfout ' + res.status);
   return res.json();
 }
 const ERRORS = {
-  not_signed_in: 'Your sign-in expired. Sign in again.',
-  already_registered: 'Someone already registered this tree. Reload the page.',
-  not_in_storage: 'This tree is no longer in storage. Reload the page.',
-  place_incomplete: 'Fill in the project and GPS, and add at least one photo.',
-  too_many_reports: 'Too many reports for this tree right now. Try again later.',
-  empty_message: 'Please describe what you noticed.',
-  no_free_ids: 'There are no free IDs left in the register. Add more rows to the Trees tab.',
-  sheet_layout: 'The Trees tab needs a tree_id and a status column.'
+  not_signed_in: 'Je bent niet meer ingelogd. Log opnieuw in.',
+  already_registered: 'Iemand heeft deze boom al geregistreerd. Ververs de pagina.',
+  not_in_storage: 'Deze boom staat niet meer in de opslag. Ververs de pagina.',
+  place_incomplete: 'Vul het project en de GPS in en voeg minstens één foto toe.',
+  too_many_reports: 'Er zijn net al veel meldingen over deze boom gedaan. Probeer het later opnieuw.',
+  empty_message: 'Beschrijf wat je hebt gezien.',
+  no_free_ids: 'Er zijn geen vrije ID\'s meer in het register. Voeg rijen toe aan het tabblad Trees.',
+  sheet_layout: 'Het tabblad Trees heeft de kolommen tree_id en status nodig.'
 };
-function check(r) { if (!r.ok) throw new Error(ERRORS[r.error] || ('Error: ' + r.error)); return r; }
+function check(r) { if (!r.ok) throw new Error(ERRORS[r.error] || ('Fout: ' + r.error)); return r; }
 
 // ---------- UI helpers ----------
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
